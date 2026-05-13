@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phản Xạ Pro - Human Benchmark Clone</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #2b2b2b;
+            color: white;
+            user-select: none;
+        }
+        #game-area {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+        .waiting { background-color: #ce2635; } 
+        .ready { background-color: #4bdb66; }   
+        .start { background-color: #2b87d1; }   
+        
+        h1 { font-size: 3.5rem; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        p { font-size: 1.5rem; opacity: 0.9; }
+        .stats {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1rem;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stats">
+        <div>Kỷ lục: <span id="high-score">--</span> ms</div>
+        <div>Lần chơi: <span id="attempts">0</span></div>
+        <div>Trung bình: <span id="average">--</span> ms</div>
+    </div>
+
+    <div id="game-area" class="start">
+        <div id="content" style="text-align: center;">
+            <h1>Kiểm tra phản xạ</h1>
+            <p>Click để bắt đầu</p>
+        </div>
+    </div>
+
+    <!-- Âm thanh thông báo khi màu xanh xuất hiện -->
+    <audio id="beep-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3"></audio>
+
+    <script>
+        const gameArea = document.getElementById('game-area');
+        const content = document.getElementById('content');
+        const highScoreEl = document.getElementById('high-score');
+        const attemptsEl = document.getElementById('attempts');
+        const averageEl = document.getElementById('average');
+        const beep = document.getElementById('beep-sound');
+        
+        let state = 'START';
+        let startTime, timeoutId;
+        let history = [];
+
+        // Tải kỷ lục cũ từ bộ nhớ trình duyệt
+        let highScore = localStorage.getItem('reactionHighScore') || Infinity;
+        if (highScore !== Infinity) highScoreEl.innerText = highScore;
+
+        gameArea.addEventListener('mousedown', () => {
+            if (state === 'START' || state === 'RESULT') {
+                startTest();
+            } else if (state === 'WAITING') {
+                tooEarly();
+            } else if (state === 'READY') {
+                showResult();
+            }
+        });
+
+        function startTest() {
+            state = 'WAITING';
+            gameArea.className = 'waiting';
+            content.innerHTML = '<h1>Đợi màu xanh...</h1>';
+            
+            const randomDelay = Math.floor(Math.random() * 3000) + 2000;
+            
+            timeoutId = setTimeout(() => {
+                state = 'READY';
+                gameArea.className = 'ready';
+                content.innerHTML = '<h1>CLICK NGAY!!!</h1>';
+                beep.play(); // Phát âm thanh khi sẵn sàng
+                startTime = Date.now();
+            }, randomDelay);
+        }
+
+        function showResult() {
+            const reactionTime = Date.now() - startTime;
+            state = 'RESULT';
+            gameArea.className = 'start';
+            
+            // Cập nhật thống kê
+            history.push(reactionTime);
+            if (reactionTime < highScore) {
+                highScore = reactionTime;
+                localStorage.setItem('reactionHighScore', highScore);
+                highScoreEl.innerText = highScore;
+            }
+
+            const avg = Math.round(history.reduce((a, b) => a + b) / history.length);
+            
+            attemptsEl.innerText = history.length;
+            averageEl.innerText = avg;
+            
+            content.innerHTML = `<h1>${reactionTime} ms</h1><p>Click để chơi lại</p>`;
+        }
+
+        function tooEarly() {
+            clearTimeout(timeoutId);
+            state = 'RESULT';
+            gameArea.className = 'start';
+            content.innerHTML = '<h1>Quá sớm!</h1><p>Cố gắng đừng đoán trước màu xanh.</p>';
+        }
+    </script>
+</body>
+</html>
